@@ -1,0 +1,76 @@
+
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+release/
+dist-release/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+debug.log
+npm-debug.log*
+
+# Virtual environment
+.venv/
+env/
+
+# Temporary files
+*.tmp
+*.temp
+
+# Electron
+*.asar
+*.dmg
+*.exe
+*.deb
+*.rpm
+
+# Trae and Minimax
+.agent/
+.minimax/
+.trae/
+
+# Test projects
+test/
+text2/
+text3/
+
+# Protocol and reference documents
+protocol_md/
+匿名科创地面站v4.50/
+匿名科创地面站V7.3-20240423195203/
+
+# Course design documents
+*.docx
+*.pdf
+信息系统综合设计指导*.md
+地面站软件产品需求分析报告.html
+小四轴无人机地面站软件产品需求说明.md
+课设报告_MD版.md
+课设报告要求/
+
+# Screenshots and images
+地面站软件使用说明_截图图片/
+*.png
+*.jpg
+*.jpeg
+
+# Batch and script files
+启动地面站.bat
+启动地面站.py
+*.bat
+
+# Other temporary files
+截图说明.md

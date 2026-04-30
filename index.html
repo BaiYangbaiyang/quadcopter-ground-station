@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>匿名科创地面站 V4.5</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 顶部标题栏 -->
+        <header class="header">
+            <h1>🛸 4班6组地面站V7</h1>
+            <div class="connection-status" id="connectionStatus">
+                <span class="status-dot disconnected"></span>
+                <span class="status-text">未连接</span>
+            </div>
+        </header>
+
+        <!-- 串口控制面板 -->
+        <div class="serial-control">
+            <div class="control-group">
+                <label for="portSelect">串口:</label>
+                <select id="portSelect">
+                    <option value="">请选择串口</option>
+                </select>
+                <button id="refreshPorts" class="btn btn-secondary">刷新</button>
+            </div>
+            <div class="control-group">
+                <label for="baudRate">波特率:</label>
+                <select id="baudRate">
+                    <option value="9600">9600</option>
+                    <option value="19200">19200</option>
+                    <option value="38400">38400</option>
+                    <option value="57600">57600</option>
+                    <option value="115200">115200</option>
+                    <option value="230400">230400</option>
+                    <option value="460800">460800</option>
+                    <option value="500000" selected>500000</option>
+                    <option value="921600">921600</option>
+                </select>
+            </div>
+            <button id="connectBtn" class="btn btn-primary">连接</button>
+        </div>
+
+        <!-- 选项卡导航 -->
+        <div class="tab-nav">
+            <button class="tab-btn active" data-tab="monitor">数据监控</button>
+            <button class="tab-btn" data-tab="waveform">波形显示</button>
+            <button class="tab-btn" data-tab="status">飞控状态</button>
+            <button class="tab-btn" data-tab="settings">飞控设置</button>
+        </div>
+
+        <!-- 数据监控界面（基本收发） -->
+        <div class="tab-content active" id="monitorTab">
+            <div class="monitor-container">
+                <div class="monitor-header">
+                    <h2>📡 数据监控</h2>
+                    <div class="monitor-controls">
+                        <button id="clearMonitorBtn" class="btn btn-secondary">清空</button>
+                        <button id="pauseMonitorBtn" class="btn btn-secondary">暂停</button>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="showHexBtn" checked> 显示HEX
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="showParsedBtn" checked> 显示解析
+                        </label>
+                    </div>
+                </div>
+                <div class="monitor-stats">
+                    <span>接收: <strong id="rxCount">0</strong> 字节</span>
+                    <span>发送: <strong id="txCount">0</strong> 字节</span>
+                    <span>帧数: <strong id="frameCount">0</strong></span>
+                    <span>错误: <strong id="errorCount">0</strong></span>
+                </div>
+                <div class="monitor-content">
+                    <div class="monitor-panel">
+                        <h3>📥 接收数据 (RX)</h3>
+                        <div class="data-display" id="rxDisplay"></div>
+                    </div>
+                    <div class="monitor-panel">
+                        <h3>📤 发送数据 (TX)</h3>
+                        <div class="tx-input-area">
+                            <input type="text" id="txInput" placeholder="输入要发送的数据 (HEX格式, 如: AA AF 01 00)">
+                            <button id="txSendBtn" class="btn btn-primary">发送</button>
+                        </div>
+                        <div class="data-display" id="txDisplay"></div>
+                    </div>
+                </div>
+                <div class="monitor-panel full-width">
+                    <h3>📊 解析数据</h3>
+                    <div class="parsed-data" id="parsedDisplay">
+                        <div class="parsed-item">等待数据...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 波形显示界面 -->
+        <div class="tab-content" id="waveformTab">
+            <div class="waveform-container">
+                <div class="waveform-header">
+                    <h2>📈 波形显示</h2>
+                    <div class="waveform-controls">
+                        <button id="clearWaveformBtn" class="btn btn-secondary">清空</button>
+                        <button id="refreshWaveformBtn" class="btn btn-secondary">刷新</button>
+                        <button id="pauseWaveformBtn" class="btn btn-secondary">暂停</button>
+                    </div>
+                </div>
+                <div class="waveform-table">
+                    <div class="waveform-selector-panel">
+                        <h3>波形选择</h3>
+                        <div class="waveform-checkbox-list" id="waveformCheckboxList">
+                            <label><input type="checkbox" value="userData"><span class="waveform-color-indicator" style="background-color: #ef4444;"></span> UserData_20</label>
+                            <label><input type="checkbox" value="roll"><span class="waveform-color-indicator" style="background-color: #22c55e;"></span> FC_ATT_ROL</label>
+                            <label><input type="checkbox" value="pitch"><span class="waveform-color-indicator" style="background-color: #3b82f6;"></span> FC_ATT_PIT</label>
+                            <label><input type="checkbox" value="yaw"><span class="waveform-color-indicator" style="background-color: #f59e0b;"></span> FC_ATT_YAW</label>
+                            <label><input type="checkbox" value="accX"><span class="waveform-color-indicator" style="background-color: #8b5cf6;"></span> FC_ACC_X</label>
+                            <label><input type="checkbox" value="accY"><span class="waveform-color-indicator" style="background-color: #ec4899;"></span> FC_ACC_Y</label>
+                            <label><input type="checkbox" value="accZ"><span class="waveform-color-indicator" style="background-color: #10b981;"></span> FC_ACC_Z</label>
+                            <label><input type="checkbox" value="gyroX"><span class="waveform-color-indicator" style="background-color: #3b82f6;"></span> FC_GYR_X</label>
+                            <label><input type="checkbox" value="gyroY"><span class="waveform-color-indicator" style="background-color: #f59e0b;"></span> FC_GYR_Y</label>
+                            <label><input type="checkbox" value="gyroZ"><span class="waveform-color-indicator" style="background-color: #8b5cf6;"></span> FC_GYR_Z</label>
+                            <label><input type="checkbox" value="shock"><span class="waveform-color-indicator" style="background-color: #ec4899;"></span> FC_STA_Shock</label>
+                            <label><input type="checkbox" value="magX"><span class="waveform-color-indicator" style="background-color: #10b981;"></span> FC_MAG_X</label>
+                            <label><input type="checkbox" value="magY"><span class="waveform-color-indicator" style="background-color: #3b82f6;"></span> FC_MAG_Y</label>
+                            <label><input type="checkbox" value="magZ"><span class="waveform-color-indicator" style="background-color: #f59e0b;"></span> FC_MAG_Z</label>
+                            <label><input type="checkbox" value="altitude"><span class="waveform-color-indicator" style="background-color: #8b5cf6;"></span> FC_ALT_BAR</label>
+                            <label><input type="checkbox" value="altitudeFu"><span class="waveform-color-indicator" style="background-color: #10b981;"></span> FC_ALT_FU</label>
+                            <label><input type="checkbox" value="temperature"><span class="waveform-color-indicator" style="background-color: #ec4899;"></span> FC_SenserTMP</label>
+                            <label><input type="checkbox" value="barStatus"><span class="waveform-color-indicator" style="background-color: #10b981;"></span> FC_STA_BAR</label>
+                            <label><input type="checkbox" value="magStatus"><span class="waveform-color-indicator" style="background-color: #3b82f6;"></span> FC_STA_MAG</label>
+                        </div>
+                    </div>
+                    <div class="waveform-main">
+                        <canvas id="waveformMain"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 飞控状态界面 -->
+        <div class="tab-content" id="statusTab">
+            <div class="content-grid">
+                <!-- 姿态显示区域（3D + 姿态仪并排） -->
+                <div class="card card-large attitude-row">
+                    <div class="attitude-left">
+                        <h2 class="card-title">3D姿态显示 <button id="togglePropellersBtn" class="btn btn-secondary" style="font-size: 12px; padding: 4px 10px; margin-left: 10px;">螺旋桨: 开</button></h2>
+                        <div id="uav3dContainer"></div>
+                        <div class="attitude-data">
+                            <div class="attitude-item">
+                                <span class="label">横滚角 (ROL):</span>
+                                <span class="value" id="rollValue">0.00°</span>
+                            </div>
+                            <div class="attitude-item">
+                                <span class="label">俯仰角 (PIT):</span>
+                                <span class="value" id="pitchValue">0.00°</span>
+                            </div>
+                            <div class="attitude-item">
+                                <span class="label">偏航角 (YAW):</span>
+                                <span class="value" id="yawValue">0.00°</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="attitude-right">
+                        <h2 class="card-title">姿态仪表</h2>
+                        <div id="attitudeIndicator"></div>
+                    </div>
+                </div>
+
+                <!-- 飞行状态 -->
+                <div class="card">
+                    <h2 class="card-title">飞行状态</h2>
+                    <div class="data-row">
+                        <span class="label">高度:</span>
+                        <span class="value" id="altitudeValue">0.00 m</span>
+                    </div>
+                    <div class="data-row">
+                        <span class="label">飞行模式:</span>
+                        <span class="value" id="flyModeValue">待机</span>
+                    </div>
+                    <div class="data-row">
+                        <span class="label">加锁状态:</span>
+                        <span class="value status-badge" id="armedValue">已加锁</span>
+                    </div>
+                </div>
+
+                <!-- 电源数据 -->
+                <div class="card">
+                    <h2 class="card-title">电源系统</h2>
+                    <div class="data-row">
+                        <span class="label">电池电压:</span>
+                        <span class="value" id="voltageValue">0.00 V</span>
+                    </div>
+                    <div class="data-row">
+                        <span class="label">电流:</span>
+                        <span class="value" id="currentValue">0.00 A</span>
+                    </div>
+                    <div class="data-row">
+                        <span class="label">电池状态:</span>
+                        <span class="value status-badge normal" id="batteryStatus">正常</span>
+                    </div>
+                </div>
+
+                <!-- 传感器数据 -->
+                <div class="card card-medium">
+                    <h2 class="card-title">传感器数据</h2>
+                    <div class="sensor-group">
+                        <h3>加速度计 (ACC)</h3>
+                        <div class="data-row">
+                            <span class="label">X:</span>
+                            <span class="value" id="accX">0</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="label">Y:</span>
+                            <span class="value" id="accY">0</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="label">Z:</span>
+                            <span class="value" id="accZ">0</span>
+                        </div>
+                    </div>
+                    <div class="sensor-group">
+                        <h3>陀螺仪 (GYRO)</h3>
+                        <div class="data-row">
+                            <span class="label">X:</span>
+                            <span class="value" id="gyroX">0</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="label">Y:</span>
+                            <span class="value" id="gyroY">0</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="label">Z:</span>
+                            <span class="value" id="gyroZ">0</span>
+                        </div>
+                    </div>
+                    <div class="sensor-group">
+                        <h3>磁力计 (MAG)</h3>
+                        <div class="data-row">
+                            <span class="label">X:</span>
+                            <span class="value" id="magX">0</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="label">Y:</span>
+                            <span class="value" id="magY">0</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="label">Z:</span>
+                            <span class="value" id="magZ">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 电机PWM输出 -->
+                <div class="card">
+                    <h2 class="card-title">电机PWM输出</h2>
+                    <div class="motor-grid" id="motorGrid">
+                        <div class="motor-item">
+                            <span class="motor-label">M1</span>
+                            <div class="motor-bar">
+                                <div class="motor-fill" id="moto1" style="width: 0%"></div>
+                            </div>
+                            <span class="motor-value" id="moto1Value">0</span>
+                        </div>
+                        <div class="motor-item">
+                            <span class="motor-label">M2</span>
+                            <div class="motor-bar">
+                                <div class="motor-fill" id="moto2" style="width: 0%"></div>
+                            </div>
+                            <span class="motor-value" id="moto2Value">0</span>
+                        </div>
+                        <div class="motor-item">
+                            <span class="motor-label">M3</span>
+                            <div class="motor-bar">
+                                <div class="motor-fill" id="moto3" style="width: 0%"></div>
+                            </div>
+                            <span class="motor-value" id="moto3Value">0</span>
+                        </div>
+                        <div class="motor-item">
+                            <span class="motor-label">M4</span>
+                            <div class="motor-bar">
+                                <div class="motor-fill" id="moto4" style="width: 0%"></div>
+                            </div>
+                            <span class="motor-value" id="moto4Value">0</span>
+                        </div>
+                        <div class="motor-item">
+                            <span class="motor-label">M5</span>
+                            <div class="motor-bar">
+                                <div class="motor-fill" id="moto5" style="width: 0%"></div>
+                            </div>
+                            <span class="motor-value" id="moto5Value">0</span>
+                        </div>
+                        <div class="motor-item">
+                            <span class="motor-label">M6</span>
+                            <div class="motor-bar">
+                                <div class="motor-fill" id="moto6" style="width: 0%"></div>
+                            </div>
+                            <span class="motor-value" id="moto6Value">0</span>
+                        </div>
+                        <div class="motor-item">
+                            <span class="motor-label">M7</span>
+                            <div class="motor-bar">
+                                <div class="motor-fill" id="moto7" style="width: 0%"></div>
+                            </div>
+                            <span class="motor-value" id="moto7Value">0</span>
+                        </div>
+                        <div class="motor-item">
+                            <span class="motor-label">M8</span>
+                            <div class="motor-bar">
+                                <div class="motor-fill" id="moto8" style="width: 0%"></div>
+                            </div>
+                            <span class="motor-value" id="moto8Value">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- GPS定位信息 -->
+                <div class="card">
+                    <h2 class="card-title">GPS定位信息</h2>
+                    <div class="data-row">
+                        <span class="label">纬度:</span>
+                        <span class="value" id="gpsLat">0.000000°</span>
+                    </div>
+                    <div class="data-row">
+                        <span class="label">经度:</span>
+                        <span class="value" id="gpsLon">0.000000°</span>
+                    </div>
+                    <div class="data-row">
+                        <span class="label">GPS高度:</span>
+                        <span class="value" id="gpsAlt">0.00 m</span>
+                    </div>
+                    <div class="data-row">
+                        <span class="label">速度:</span>
+                        <span class="value" id="gpsSpeed">0.00 m/s</span>
+                    </div>
+                    <div class="data-row">
+                        <span class="label">航向:</span>
+                        <span class="value" id="gpsHeading">0.00°</span>
+                    </div>
+                    <div class="data-row">
+                        <span class="label">卫星数量:</span>
+                        <span class="value" id="gpsSatCount">0</span>
+                    </div>
+                    <div class="data-row">
+                        <span class="label">定位状态:</span>
+                        <span class="value status-badge" id="gpsFixType">无定位</span>
+                    </div>
+                </div>
+
+                <!-- 版本信息 -->
+                <div class="card">
+                    <h2 class="card-title">设备信息</h2>
+                    <div class="data-row">
+                        <span class="label">硬件类型:</span>
+                        <span class="value" id="hardwareType">-</span>
+                    </div>
+                    <div class="data-row">
+                        <span class="label">硬件版本:</span>
+                        <span class="value" id="hardwareVer">-</span>
+                    </div>
+                    <div class="data-row">
+                        <span class="label">软件版本:</span>
+                        <span class="value" id="softwareVer">-</span>
+                    </div>
+                    <div class="data-row">
+                        <span class="label">协议版本:</span>
+                        <span class="value" id="protocolVer">-</span>
+                    </div>
+                    <div style="margin-top: 15px;">
+                        <button id="readDeviceInfoBtn" class="btn btn-primary">读取设备信息</button>
+                    </div>
+                </div>
+
+                <!-- 解锁控制 -->
+                <div class="card">
+                    <h2 class="card-title">解锁控制</h2>
+                    <div class="arm-control">
+                        <button id="armBtn" class="btn btn-success">解锁</button>
+                        <button id="disarmBtn" class="btn btn-danger">锁定</button>
+                    </div>
+                </div>
+
+                <!-- 飞控校准 -->
+                <div class="card">
+                    <h2 class="card-title">飞控校准</h2>
+                    <div class="calibration-buttons">
+                        <button class="btn btn-secondary calib-btn" data-cmd="0x01">加速度计校准</button>
+                        <button class="btn btn-secondary calib-btn" data-cmd="0x02">陀螺仪校准</button>
+                        <button class="btn btn-secondary calib-btn" data-cmd="0x03">惯性校准</button>
+                        <button class="btn btn-secondary calib-btn" data-cmd="0x04">高度校准</button>
+                        <button class="btn btn-secondary calib-btn" data-cmd="0x05">磁力计校准</button>
+                        <button class="btn btn-secondary calib-btn" data-cmd="0x06">6面校准</button>
+                        <button class="btn btn-danger calib-btn" data-cmd="0x00">退出校准</button>
+                    </div>
+                </div>
+
+                <!-- 操作日志 -->
+                <div class="card card-full-width">
+                    <h2 class="card-title">操作日志</h2>
+                    <div class="log-container" id="logContainer">
+                        <div class="log-entry">地面站软件已启动</div>
+                    </div>
+                </div>
+
+                <!-- 告警提示 -->
+                <div class="card card-full-width" id="alertCard">
+                    <h2 class="card-title">⚠️ 系统告警</h2>
+                    <div id="alertContainer">
+                        <div class="alert-item none" id="alertNone">系统正常,无告警</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 飞控设置界面 -->
+        <div class="tab-content" id="settingsTab">
+            <div class="content-grid">
+                <!-- PID参数管理 -->
+                <div class="card card-full-width">
+                    <h2 class="card-title">飞控参数</h2>
+                    <div class="pid-control-bar">
+                        <button id="readAllParamsBtn" class="btn btn-primary">读取信息</button>
+                        <button id="writeAllParamsBtn" class="btn btn-primary">写入参数</button>
+                        <button id="clearAllParamsBtn" class="btn btn-warning">参数清零</button>
+                        <button id="saveParamsToFileBtn" class="btn btn-success">全部保存</button>
+                        <button id="saveSelectedParamsBtn" class="btn btn-success">勾选保存</button>
+                        <button id="loadParamsFromFileBtn" class="btn btn-secondary">从文件加载</button>
+                    </div>
+                    <div class="pid-table-container">
+                        <table class="pid-table" id="pidTable">
+                            <thead>
+                                <tr>
+                                    <th><input type="checkbox" id="selectAllParams"></th>
+                                    <th>序号</th>
+                                    <th>参数名称</th>
+                                    <th>参数值</th>
+                                    <th>参数范围</th>
+                                    <th>说明</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pidTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 飞行模式配置 -->
+                <div class="card card-full-width" style="height: 0; overflow: hidden; margin: 0; padding: 0;">
+                    <h2 class="card-title">飞行模式配置</h2>
+                    <div class="flymode-control-bar">
+                        <button id="readFlyModeBtn" class="btn btn-primary">读取模式</button>
+                        <button id="writeFlyModeBtn" class="btn btn-success">写入模式</button>
+                    </div>
+                    <div class="flymode-grid">
+                        <div class="flymode-section">
+                            <h3>飞行模式通道</h3>
+                            <div class="flymode-inputs">
+                                <label>模式0: <select id="mode0"><option value="0">手动</option><option value="1">定高</option><option value="2">自动</option><option value="3">返航</option></select></label>
+                                <label>模式1: <select id="mode1"><option value="0">手动</option><option value="1">定高</option><option value="2">自动</option><option value="3">返航</option></select></label>
+                                <label>模式2: <select id="mode2"><option value="0">手动</option><option value="1">定高</option><option value="2">自动</option><option value="3">返航</option></select></label>
+                                <label>模式3: <select id="mode3"><option value="0">手动</option><option value="1">定高</option><option value="2">自动</option><option value="3">返航</option></select></label>
+                                <label>模式4: <select id="mode4"><option value="0">手动</option><option value="1">定高</option><option value="2">自动</option><option value="3">返航</option></select></label>
+                                <label>模式5: <select id="mode5"><option value="0">手动</option><option value="1">定高</option><option value="2">自动</option><option value="3">返航</option></select></label>
+                            </div>
+                        </div>
+                        <div class="flymode-section">
+                            <h3>辅助通道阈值设置</h3>
+                            <div class="flymode-inputs">
+                                <label>AUX1低: <input type="number" id="aux1_low" value="1000" min="0" max="2000"></label>
+                                <label>AUX1中: <input type="number" id="aux1_mid" value="1500" min="0" max="2000"></label>
+                                <label>AUX1高: <input type="number" id="aux1_high" value="2000" min="0" max="2000"></label>
+                                <label>AUX2低: <input type="number" id="aux2_low" value="1000" min="0" max="2000"></label>
+                                <label>AUX2中: <input type="number" id="aux2_mid" value="1500" min="0" max="2000"></label>
+                                <label>AUX2高: <input type="number" id="aux2_high" value="2000" min="0" max="2000"></label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 通用参数设置 -->
+                <div class="card card-full-width" style="height: 0; overflow: hidden; margin: 0; padding: 0;">
+                    <h2 class="card-title">通用参数设置</h2>
+                    <div class="param-control-bar">
+                        <button id="readParamBtn" class="btn btn-primary">读取参数</button>
+                        <button id="writeParamBtn" class="btn btn-success">写入参数</button>
+                    </div>
+                    <div class="param-grid">
+                        <div class="param-input">
+                            <label for="paramIndex">参数序号:</label>
+                            <input type="number" id="paramIndex" value="0" min="0" max="65535">
+                        </div>
+                        <div class="param-input">
+                            <label for="paramValue">参数值:</label>
+                            <input type="number" id="paramValue" value="0" step="0.01">
+                        </div>
+                        <div class="param-info">
+                            <p>常用参数序号:</p>
+                            <ul>
+                                <li>0: 期望飞行高度</li>
+                                <li>1: 高度P参数</li>
+                                <li>2: 高度I参数</li>
+                                <li>3: 悬停P参数</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 脚本引入 -->
+    <!-- 优先使用本地文件 -->
+    <script src="three.min.js"></script>
+    <script src="protocol.js"></script>
+    <script src="uav-3d.js"></script>
+    <script src="attitude-indicator.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

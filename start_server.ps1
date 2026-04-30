@@ -1,0 +1,1 @@
+Start-Process python -ArgumentList "-m http.server 8080 --directory 'C:\Users\杨明瑞\Desktop\地面站 - 副本\dist'" -WindowStyle Hidden
